@@ -1,0 +1,271 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MatchFormat {
+  TEST
+  ODI
+  T20
+  OTHER
+}
+
+enum MatchStatus {
+  LIVE
+  UPCOMING
+  COMPLETED
+  POSTPONED
+  CANCELLED
+}
+
+enum NotificationType {
+  TOMORROW_FIXTURE
+  STARTING_SOON
+  MATCH_STARTED
+  SCORE_UPDATE
+  MATCH_COMPLETED
+}
+
+model User {
+  id                   String          @id @default(cuid())
+  name                 String
+  email                String          @unique
+  passwordHash         String
+  timezone             String          @default("Asia/Kolkata")
+  notificationsEnabled Boolean         @default(true)
+  notifyTomorrow       Boolean         @default(true)
+  notifyLive           Boolean         @default(true)
+  notifyResult         Boolean         @default(true)
+  pushEnabled          Boolean         @default(false)
+  resetToken           String?         @unique
+  resetTokenExpiry     DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  favouriteTeams FavouriteTeam[]
+  notifications  Notification[]
+}
+
+model Team {
+  id            String   @id @default(cuid())
+  externalApiId String   @unique
+  name          String
+  shortName     String?
+  country       String?
+  logo          String?
+  rankingTest   Int?
+  rankingOdi    Int?
+  rankingT20    Int?
+  matchesPlayed Int      @default(0)
+  wins          Int      @default(0)
+  losses        Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  homeMatches   Match[]              @relation("HomeTeam")
+  awayMatches   Match[]              @relation("AwayTeam")
+  scores        Score[]
+  favouritedBy  FavouriteTeam[]
+  players       Player[]
+  standings     TournamentStanding[]
+
+  @@index([name])
+  @@index([country])
+}
+
+model FavouriteTeam {
+  id        String   @id @default(cuid())
+  userId    String
+  teamId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId])
+  @@index([userId])
+}
+
+model Tournament {
+  id            String       @id @default(cuid())
+  externalApiId String       @unique
+  name          String
+  season        String?
+  format        MatchFormat?
+  startDate     DateTime?
+  endDate       DateTime?
+  totalMatches  Int?
+  odiCount      Int?
+  t20Count      Int?
+  testCount     Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  matches   Match[]
+  standings TournamentStanding[]
+
+  @@index([name])
+}
+
+model TournamentStanding {
+  id            String   @id @default(cuid())
+  tournamentId  String
+  teamId        String?
+  teamName      String
+  teamShortName String?
+  teamLogo      String?
+  matchesPlayed Int      @default(0)
+  wins          Int      @default(0)
+  losses        Int      @default(0)
+  ties          Int      @default(0)
+  noResults     Int      @default(0)
+  points        Int      @default(0)
+  netRunRate    Float?
+  position      Int?
+  updatedAt     DateTime @updatedAt
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  team       Team?      @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@unique([tournamentId, teamName])
+  @@index([tournamentId, points])
+}
+
+model Match {
+  id               String      @id @default(cuid())
+  externalApiId    String      @unique
+  name             String?
+  homeTeamId       String
+  awayTeamId       String
+  tournamentId     String?
+  format           MatchFormat @default(OTHER)
+  venue            String?
+  startTime        DateTime
+  status           MatchStatus @default(UPCOMING)
+  statusText       String?
+  tossWinner       String?
+  tossDecision     String?
+  resultText       String?
+  playerOfTheMatch String?
+  currentInnings   Int?
+  targetScore      Int?
+  requiredRunRate  Float?
+  matchStarted     Boolean     @default(false)
+  matchEnded       Boolean     @default(false)
+  scorecardJson    Json?
+  lastSyncedAt     DateTime    @default(now())
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  homeTeam      Team           @relation("HomeTeam", fields: [homeTeamId], references: [id], onDelete: Cascade)
+  awayTeam      Team           @relation("AwayTeam", fields: [awayTeamId], references: [id], onDelete: Cascade)
+  tournament    Tournament?    @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  scores        Score[]
+  notifications Notification[]
+
+  @@index([status, startTime])
+  @@index([startTime])
+  @@index([tournamentId])
+  @@index([homeTeamId])
+  @@index([awayTeamId])
+}
+
+model Score {
+  id            String   @id @default(cuid())
+  matchId       String
+  teamId        String?
+  inningLabel   String?
+  runs          Int      @default(0)
+  wickets       Int      @default(0)
+  overs         Float    @default(0)
+  runRate       Float    @default(0)
+  inningsNumber Int
+  updatedAt     DateTime @updatedAt
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  team  Team? @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@unique([matchId, inningsNumber])
+  @@index([matchId])
+}
+
+model Player {
+  id            String   @id @default(cuid())
+  externalApiId String   @unique
+  name          String
+  country       String?
+  role          String?
+  battingStyle  String?
+  bowlingStyle  String?
+  dateOfBirth   String?
+  placeOfBirth  String?
+  image         String?
+  teamId        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  team       Team?              @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  statistics PlayerStatistics[]
+
+  @@index([name])
+  @@index([country])
+}
+
+model PlayerStatistics {
+  id             String   @id @default(cuid())
+  playerId       String
+  format         String   @default("ALL")
+  matches        Int      @default(0)
+  innings        Int      @default(0)
+  runs           Int      @default(0)
+  highScore      String?
+  average        Float    @default(0)
+  strikeRate     Float    @default(0)
+  centuries      Int      @default(0)
+  halfCenturies  Int      @default(0)
+  wickets        Int      @default(0)
+  bowlingAverage Float    @default(0)
+  economy        Float    @default(0)
+  bestBowling    String?
+  updatedAt      DateTime @updatedAt
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, format])
+  @@index([playerId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  matchId   String?
+  dedupeKey String?
+  type      NotificationType @default(SCORE_UPDATE)
+  title     String
+  message   String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match Match? @relation(fields: [matchId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, isRead, createdAt])
+}
+
+model SyncLog {
+  id                  String   @id @default(cuid())
+  syncType            String
+  status              String
+  recordsSynced       Int      @default(0)
+  apiCreditsRemaining Int?
+  errorMessage        String?
+  startedAt           DateTime @default(now())
+  completedAt         DateTime @default(now())
+
+  @@index([syncType, completedAt])
+}

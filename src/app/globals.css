@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050811;
+  --foreground: #f1f5f9;
+  --surface: #0b1222;
+  --surface-elevated: #111b33;
+  --border: rgba(56, 189, 248, 0.16);
+  --accent-blue: #0ea5e9;
+  --accent-green: #10b981;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  background-color: #050811;
+  color: #f1f5f9;
+  overflow-x: hidden;
+}
+
+.cricket-grid-bg {
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.12), transparent 36%),
+    radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.1), transparent 34%),
+    linear-gradient(to bottom, rgba(11, 18, 34, 0.7), rgba(5, 8, 17, 1));
+}
+
+.glass-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(9, 14, 28, 0.94));
+  border: 1px solid rgba(56, 189, 248, 0.15);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+}
+
+.glass-card-hover {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.glass-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.4);
+  box-shadow: 0 16px 36px -14px rgba(14, 165, 233, 0.22);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
