@@ -1,12 +1,8 @@
 {
   "crons": [
     {
-      "path": "/api/cron/sync?mode=live",
-      "schedule": "*/5 * * * *"
-    },
-    {
       "path": "/api/cron/sync?mode=full",
-      "schedule": "0 * * * *"
+      "schedule": "0 4 * * *"
     }
   ]
 }
